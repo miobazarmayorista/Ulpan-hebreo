@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
+<title>Ulpán de bolsillo — hebreo para tu aliyá</title>
+<link rel="icon" href="data:," />
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html, body, #root { margin:0; padding:0; min-height:100vh; font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+  * { box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect } = React;
+
+/* ── ICONS (simple inline SVG, no external icon package needed) ── */
+function Icon({ name, size = 18, color = "currentColor" }) {
+  const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
+  const paths = {
+    flame: <path d="M12 2c1 4-4 5-4 9a4 4 0 008 0c0-1.5-1-2-1-3 2 1 3 3 3 5a6 6 0 01-12 0c0-5 3-7 6-11z"/>,
+    star: <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>,
+    volume: <g><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19 12a4 4 0 00-2-3.46M22 12a7 7 0 00-3-5.74"/></g>,
+    check: <polyline points="20 6 9 17 4 12"/>,
+    x: <g><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></g>,
+    chevronRight: <polyline points="9 18 15 12 9 6"/>,
+    chevronLeft: <polyline points="15 18 9 12 15 6"/>,
+    book: <g><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></g>,
+    plane: <path d="M17.8 19.2L16 11l3.5-3.5c.6-.6.6-1.7 0-2.3-.6-.6-1.7-.6-2.3 0L13.7 8.7 5.5 6.9c-.4-.1-.8.1-.9.5l-.4 1.3c-.1.3 0 .6.3.8l5.9 3.9-2.5 2.5-2.4-.6-1 1 3.5 2.1 2.1 3.5 1-1-.6-2.4 2.5-2.5 3.9 5.9c.2.3.5.4.8.3l1.3-.4c.4-.1.6-.5.5-.9z"/>,
+    stamp: <g><circle cx="12" cy="9" r="6"/><path d="M9 21l3-3 3 3M8 14l4 1 4-1"/></g>,
+    award: <g><circle cx="12" cy="8" r="6"/><polyline points="9 13 8 21 12 18 16 21 15 13"/></g>,
+    clock: <g><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></g>,
+    rotate: <g><polyline points="1 4 1 10 7 10"/><path d="M3.5 15a9 9 0 1 0 2-13.5L1 10"/></g>,
+    sparkles: <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5z"/>,
+    grad: <g><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/></g>,
+    map: <g><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></g>,
+    trophy: <g><path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 01-10 0V4z"/><path d="M7 5H4a2 2 0 002 4M17 5h3a2 2 0 01-2 4"/></g>,
+  };
+  return <svg {...common}>{paths[name]}</svg>;
+}
+
+/* ── TOKENS ── */
+const INK = "#20262B", PAPER = "#F6F1E4", STAMP = "#B5481F", SEA = "#1C4257", SAND = "#DCC9A3", OLIVE = "#5B6B4F";
+
+/* ── CONTENT BANKS ── */
+const ALPHABET = [
+  { he: "א", name: "Álef", sound: "muda / golpe glótico", word: "אבא", wt: "aba", wm: "papá" },
+  { he: "ב", name: "Bet / Vet", sound: "b / v", word: "בית", wt: "bait", wm: "casa" },
+  { he: "ג", name: "Guímel", sound: "g (fuerte)", word: "גן", wt: "gan", wm: "jardín" },
+  { he: "ד", name: "Dálet", sound: "d", word: "דג", wt: "dag", wm: "pez" },
+  { he: "ה", name: "He", sound: "j suave (como inglesa)", word: "הר", wt: "har", wm: "montaña" },
+  { he: "ו", name: "Vav", sound: "v / u / o", word: "ורד", wt: "vered", wm: "rosa" },
+  { he: "ז", name: "Záyin", sound: "z", word: "זמן", wt: "zman", wm: "tiempo" },
+  { he: "ח", name: "Jet", sound: "j fuerte (como jota)", word: "חלב", wt: "jalav", wm: "leche" },
+  { he: "ט", name: "Tet", sound: "t", word: "טוב", wt: "tov", wm: "bueno" },
+  { he: "י", name: "Yod", sound: "y / i", word: "ילד", wt: "yéled", wm: "niño" },
+  { he: "כ / ך", name: "Kaf / Jaf", sound: "k / j", word: "כלב", wt: "kélev", wm: "perro" },
+  { he: "ל", name: "Lámed", sound: "l", word: "לב", wt: "lev", wm: "corazón" },
+  { he: "מ / ם", name: "Mem", sound: "m", word: "מים", wt: "máyim", wm: "agua" },
+  { he: "נ / ן", name: "Nun", sound: "n", word: "נר", wt: "ner", wm: "vela" },
+  { he: "ס", name: "Sámej", sound: "s", word: "ספר", wt: "séfer", wm: "libro" },
+  { he: "ע", name: "Áyin", sound: "muda / gutural", word: "עיר", wt: "ir", wm: "ciudad" },
+  { he: "פ / ף", name: "Pe / Fe", sound: "p / f", word: "פרח", wt: "péraj", wm: "flor" },
+  { he: "צ / ץ", name: "Tsadí", sound: "ts", word: "צל", wt: "tsel", wm: "sombra" },
+  { he: "ק", name: "Kof", sound: "k", word: "קר", wt: "kar", wm: "frío" },
+  { he: "ר", name: "Resh", sound: "r (gutural, suave)", word: "ראש", wt: "rosh", wm: "cabeza" },
+  { he: "ש", name: "Shin / Sin", sound: "sh / s", word: "שמש", wt: "shémesh", wm: "sol" },
+  { he: "ת", name: "Tav", sound: "t", word: "תה", wt: "te", wm: "té" },
+];
+
+const V1 = [
+  { he: "שלום", translit: "shalom", es: "hola / chau / paz", cat: "Saludos" },
+  { he: "בוקר טוב", translit: "boker tov", es: "buen día", cat: "Saludos" },
+  { he: "ערב טוב", translit: "érev tov", es: "buenas tardes/noches", cat: "Saludos" },
+  { he: "לילה טוב", translit: "láila tov", es: "buenas noches (al dormir)", cat: "Saludos" },
+  { he: "מה נשמע", translit: "ma nishma", es: "¿qué tal?", cat: "Saludos" },
+  { he: "תודה", translit: "toda", es: "gracias", cat: "Saludos" },
+  { he: "תודה רבה", translit: "toda raba", es: "muchas gracias", cat: "Saludos" },
+  { he: "בבקשה", translit: "bevakasha", es: "por favor / de nada", cat: "Saludos" },
+  { he: "סליחה", translit: "slijá", es: "perdón / disculpe", cat: "Saludos" },
+  { he: "כן", translit: "ken", es: "sí", cat: "Saludos" },
+  { he: "לא", translit: "lo", es: "no", cat: "Saludos" },
+  { he: "אני", translit: "aní", es: "yo", cat: "Pronombres" },
+  { he: "אתה", translit: "atá", es: "tú (masc.)", cat: "Pronombres" },
+  { he: "את", translit: "at", es: "tú (fem.)", cat: "Pronombres" },
+  { he: "הוא", translit: "hu", es: "él", cat: "Pronombres" },
+  { he: "היא", translit: "hi", es: "ella", cat: "Pronombres" },
+  { he: "אנחנו", translit: "anájnu", es: "nosotros", cat: "Pronombres" },
+  { he: "שמי...", translit: "shmi...", es: "mi nombre es...", cat: "Presentarse" },
+  { he: "נעים מאוד", translit: "naím meod", es: "mucho gusto", cat: "Presentarse" },
+  { he: "מאיפה אתה", translit: "me éifo atá", es: "¿de dónde eres? (a un hombre)", cat: "Presentarse" },
+  { he: "אחת", translit: "ajat", es: "uno (fem.)", cat: "Números" },
+  { he: "שתיים", translit: "shtáyim", es: "dos", cat: "Números" },
+  { he: "שלוש", translit: "shalosh", es: "tres", cat: "Números" },
+  { he: "ארבע", translit: "arba", es: "cuatro", cat: "Números" },
+  { he: "חמש", translit: "jamesh", es: "cinco", cat: "Números" },
+  { he: "שש", translit: "shesh", es: "seis", cat: "Números" },
+  { he: "שבע", translit: "shéva", es: "siete", cat: "Números" },
+  { he: "שמונה", translit: "shmoné", es: "ocho", cat: "Números" },
+  { he: "תשע", translit: "tésha", es: "nueve", cat: "Números" },
+  { he: "עשר", translit: "éser", es: "diez", cat: "Números" },
+  { he: "אמא", translit: "ima", es: "mamá", cat: "Familia" },
+  { he: "אבא", translit: "aba", es: "papá", cat: "Familia" },
+  { he: "אח", translit: "aj", es: "hermano", cat: "Familia" },
+  { he: "אחות", translit: "ajot", es: "hermana", cat: "Familia" },
+  { he: "ילד", translit: "yéled", es: "niño", cat: "Familia" },
+  { he: "ילדה", translit: "yaldá", es: "niña", cat: "Familia" },
+  { he: "משפחה", translit: "mishpajá", es: "familia", cat: "Familia" },
+  { he: "בית", translit: "báit", es: "casa", cat: "Hogar" },
+  { he: "מים", translit: "máyim", es: "agua", cat: "Comida" },
+  { he: "לחם", translit: "léjem", es: "pan", cat: "Comida" },
+  { he: "חלב", translit: "jalav", es: "leche", cat: "Comida" },
+  { he: "קפה", translit: "kafé", es: "café", cat: "Comida" },
+  { he: "תה", translit: "te", es: "té", cat: "Comida" },
+  { he: "אוכל", translit: "ójel", es: "comida", cat: "Comida" },
+  { he: "פרי", translit: "perí", es: "fruta", cat: "Comida" },
+  { he: "אדום", translit: "adom", es: "rojo", cat: "Colores" },
+  { he: "כחול", translit: "kajol", es: "azul", cat: "Colores" },
+  { he: "ירוק", translit: "yarok", es: "verde", cat: "Colores" },
+  { he: "לבן", translit: "lavan", es: "blanco", cat: "Colores" },
+  { he: "שחור", translit: "shajor", es: "negro", cat: "Colores" },
+  { he: "יום", translit: "yom", es: "día", cat: "Tiempo" },
+  { he: "שבוע", translit: "shavúa", es: "semana", cat: "Tiempo" },
+  { he: "היום", translit: "hayom", es: "hoy", cat: "Tiempo" },
+  { he: "מחר", translit: "majar", es: "mañana", cat: "Tiempo" },
+  { he: "אתמול", translit: "etmol", es: "ayer", cat: "Tiempo" },
+  { he: "עכשיו", translit: "ajshav", es: "ahora", cat: "Tiempo" },
+  { he: "מה", translit: "ma", es: "qué", cat: "Preguntas" },
+  { he: "מי", translit: "mi", es: "quién", cat: "Preguntas" },
+  { he: "איפה", translit: "éifo", es: "dónde", cat: "Preguntas" },
+  { he: "מתי", translit: "matái", es: "cuándo", cat: "Preguntas" },
+  { he: "כמה", translit: "kama", es: "cuánto", cat: "Preguntas" },
+  { he: "למה", translit: "lama", es: "por qué", cat: "Preguntas" },
+  { he: "גדול", translit: "gadol", es: "grande", cat: "Adjetivos" },
+  { he: "קטן", translit: "katan", es: "pequeño", cat: "Adjetivos" },
+  { he: "טוב", translit: "tov", es: "bueno", cat: "Adjetivos" },
+  { he: "רע", translit: "ra", es: "malo", cat: "Adjetivos" },
+  { he: "יפה", translit: "yafé", es: "lindo/a", cat: "Adjetivos" },
+];
+
+const P1 = [
+  { he: "מה השם שלך?", translit: "ma hashem shelja?", es: "¿cuál es tu nombre?" },
+  { he: "אני מארגנטינה", translit: "aní me-argentina", es: "soy de Argentina" },
+  { he: "אני עושה עלייה", translit: "aní osé aliyá", es: "estoy haciendo aliyá" },
+  { he: "אני לומד עברית", translit: "aní lomed ivrit", es: "estoy aprendiendo hebreo" },
+  { he: "אני לא מבין", translit: "aní lo mevín", es: "no entiendo" },
+  { he: "אתה יכול לעזור לי?", translit: "atá yajol laazor li?", es: "¿puedes ayudarme?" },
+  { he: "כמה זה עולה?", translit: "kama ze olé?", es: "¿cuánto cuesta esto?" },
+  { he: "איפה השירותים?", translit: "éifo hasherutím?", es: "¿dónde está el baño?" },
+  { he: "אני רוצה...", translit: "aní rotsé...", es: "yo quiero... (masc.)" },
+  { he: "הכל בסדר", translit: "hakol beséder", es: "todo está bien" },
+];
+
+const G1 = [
+  { title: "El género gramatical", body: "En hebreo casi todo tiene género: masculino o femenino, incluso los objetos. 'tov' (bueno, masc.) vs 'tová' (buena, fem.). Vas a ir notando que muchas palabras femeninas terminan en ה (he) o ת (tav)." },
+  { title: "No hay verbo 'ser/estar' en presente", body: "Para decir 'yo soy de Argentina' simplemente decís 'aní me-argentina' — sin un verbo 'ser'. El sujeto va pegado directamente al resto de la oración." },
+  { title: "El alef-bet no tiene vocales propias", body: "Las vocales (los puntitos llamados 'nikud') casi no se escriben en textos cotidianos — carteles, WhatsApp, diarios. Por eso aprender a reconocer la palabra completa de memoria es tan importante como leer letra por letra." },
+  { title: "Orden de palabras", body: "El hebreo se lee y escribe de derecha a izquierda, pero el orden de las palabras en la oración (sujeto-verbo-objeto) es muy parecido al español." },
+];
+
+const V2 = [
+  { he: "תעודת זהות", translit: "teudat zehut", es: "documento de identidad (DNI israelí)", cat: "Aliyá" },
+  { he: "משרד הקליטה", translit: "misrad haklitá", es: "Ministerio de Absorción (inmigrantes)", cat: "Aliyá" },
+  { he: "סוכנות יהודית", translit: "sojnut yehudit", es: "Agencia Judía (Sojnut)", cat: "Aliyá" },
+  { he: "אולפן", translit: "ulpán", es: "escuela intensiva de hebreo", cat: "Aliyá" },
+  { he: "קופת חולים", translit: "kupat jolím", es: "fondo de salud / seguro médico", cat: "Aliyá" },
+  { he: "בנק", translit: "bank", es: "banco", cat: "Trámites" },
+  { he: "חשבון בנק", translit: "jeshbón bank", es: "cuenta bancaria", cat: "Trámites" },
+  { he: "כתובת", translit: "ktovet", es: "dirección", cat: "Trámites" },
+  { he: "טופס", translit: "tofes", es: "formulario", cat: "Trámites" },
+  { he: "חתימה", translit: "jatimá", es: "firma", cat: "Trámites" },
+  { he: "מספר טלפון", translit: "mispar telefón", es: "número de teléfono", cat: "Trámites" },
+  { he: "אני צריך", translit: "aní tsarij", es: "necesito (masc.)", cat: "Frases útiles" },
+  { he: "אני מחפש", translit: "aní mejapés", es: "estoy buscando (masc.)", cat: "Frases útiles" },
+  { he: "תחנת אוטובוס", translit: "tajanat otobús", es: "parada de colectivo", cat: "Transporte" },
+  { he: "תחנת רכבת", translit: "tajanat rakévet", es: "estación de tren", cat: "Transporte" },
+  { he: "ימינה", translit: "yamína", es: "a la derecha", cat: "Direcciones" },
+  { he: "שמאלה", translit: "smola", es: "a la izquierda", cat: "Direcciones" },
+  { he: "ישר", translit: "yashar", es: "derecho / recto", cat: "Direcciones" },
+  { he: "קרוב", translit: "karov", es: "cerca", cat: "Direcciones" },
+  { he: "רחוק", translit: "rajok", es: "lejos", cat: "Direcciones" },
+  { he: "חנות", translit: "janút", es: "tienda", cat: "Compras" },
+  { he: "שוק", translit: "shuk", es: "mercado", cat: "Compras" },
+  { he: "מחיר", translit: "mejír", es: "precio", cat: "Compras" },
+  { he: "הנחה", translit: "hanajá", es: "descuento", cat: "Compras" },
+  { he: "כסף", translit: "késef", es: "dinero", cat: "Compras" },
+  { he: "שקל", translit: "shékel", es: "shékel (moneda)", cat: "Compras" },
+  { he: "עבודה", translit: "avodá", es: "trabajo", cat: "Trabajo" },
+  { he: "ראיון עבודה", translit: "rayón avodá", es: "entrevista de trabajo", cat: "Trabajo" },
+  { he: "משכורת", translit: "maskóret", es: "sueldo", cat: "Trabajo" },
+  { he: "חוזה", translit: "jozé", es: "contrato", cat: "Trabajo" },
+  { he: "אוכל לדבר", translit: "ujál ledabér", es: "puedo hablar", cat: "Verbos" },
+  { he: "מדבר / מדברת", translit: "medabér / medabéret", es: "habla (masc./fem.)", cat: "Verbos" },
+  { he: "הולך / הולכת", translit: "holej / holéjet", es: "camina/va (masc./fem.)", cat: "Verbos" },
+  { he: "אוכל", translit: "ojél", es: "come", cat: "Verbos" },
+  { he: "גר / גרה", translit: "gar / garná", es: "vive (masc./fem.)", cat: "Verbos" },
+  { he: "עובד / עובדת", translit: "oved / ovédet", es: "trabaja (masc./fem.)", cat: "Verbos" },
+  { he: "רוצה", translit: "rotsé / rotsá", es: "quiere", cat: "Verbos" },
+  { he: "יודע / יודעת", translit: "yodéa / yodáat", es: "sabe", cat: "Verbos" },
+  { he: "מבין / מבינה", translit: "mevín / mevíná", es: "entiende", cat: "Verbos" },
+  { he: "אוהב / אוהבת", translit: "ohév / ohévet", es: "ama / le gusta", cat: "Verbos" },
+  { he: "חדש", translit: "jadásh", es: "nuevo", cat: "Adjetivos" },
+  { he: "ישן", translit: "yashán", es: "viejo / usado", cat: "Adjetivos" },
+  { he: "קל", translit: "kal", es: "fácil / liviano", cat: "Adjetivos" },
+  { he: "קשה", translit: "kashé", es: "difícil / duro", cat: "Adjetivos" },
+  { he: "מהר", translit: "mahér", es: "rápido", cat: "Adjetivos" },
+  { he: "לאט", translit: "leat", es: "lento / despacio", cat: "Adjetivos" },
+  { he: "אולי", translit: "ulái", es: "tal vez", cat: "Conectores" },
+  { he: "אבל", translit: "aval", es: "pero", cat: "Conectores" },
+  { he: "כי", translit: "ki", es: "porque", cat: "Conectores" },
+  { he: "אז", translit: "az", es: "entonces", cat: "Conectores" },
+  { he: "גם", translit: "gam", es: "también", cat: "Conectores" },
+  { he: "תמיד", translit: "tamíd", es: "siempre", cat: "Conectores" },
+  { he: "אף פעם לא", translit: "af pa'am lo", es: "nunca", cat: "Conectores" },
+  { he: "דירה", translit: "dirá", es: "departamento", cat: "Hogar" },
+  { he: "שכר דירה", translit: "sjar dirá", es: "alquiler", cat: "Hogar" },
+  { he: "חדר", translit: "jéder", es: "habitación", cat: "Hogar" },
+  { he: "מטבח", translit: "mitbáj", es: "cocina", cat: "Hogar" },
+  { he: "אינטרנט", translit: "intérnet", es: "internet", cat: "Tecnología" },
+  { he: "טלפון נייד", translit: "télefon nayád", es: "celular", cat: "Tecnología" },
+  { he: "סים", translit: "sim", es: "chip / sim", cat: "Tecnología" },
+  { he: "חשבון", translit: "jeshbón", es: "cuenta / factura", cat: "Trámites" },
+  { he: "ביטוח", translit: "bitúaj", es: "seguro", cat: "Trámites" },
+];
+
+const P2 = [
+  { he: "אני עולה חדש", translit: "aní olé jadásh", es: "soy un inmigrante nuevo (masc.)" },
+  { he: "איפה משרד הקליטה?", translit: "éifo misrad haklitá?", es: "¿dónde está el Ministerio de Absorción?" },
+  { he: "אני צריך לפתוח חשבון בנק", translit: "aní tsarij liftóaj jeshbón bank", es: "necesito abrir una cuenta bancaria" },
+  { he: "כמה זמן זה לוקח?", translit: "kama zman ze lokéaj?", es: "¿cuánto tiempo lleva esto?" },
+  { he: "אפשר לדבר לאט יותר?", translit: "efshár ledabér leat yotér?", es: "¿se puede hablar más despacio?" },
+  { he: "איך מגיעים ל...?", translit: "eij magíim le...?", es: "¿cómo se llega a...?" },
+  { he: "יש לי פגישה", translit: "yesh li pgishá", es: "tengo una reunión/cita" },
+  { he: "אני מתחיל אולפן בקרוב", translit: "aní matjíl ulpán bekarov", es: "empiezo el ulpán pronto" },
+  { he: "אפשר לשלם בכרטיס?", translit: "efshár leshalém bekartís?", es: "¿se puede pagar con tarjeta?" },
+  { he: "תודה על העזרה", translit: "todá al haezrá", es: "gracias por la ayuda" },
+];
+
+const G2 = [
+  { title: "Presente con género y número", body: "Cada verbo en presente cambia 4 formas: masculino singular, femenino singular, masculino plural, femenino plural. Ej: 'oved' (él trabaja), 'ovédet' (ella trabaja), 'ovdím' (ellos), 'ovdót' (ellas)." },
+  { title: "El prefijo ה־ (ha-) = 'el/la'", body: "El artículo definido se pega como prefijo a la palabra: 'séfer' (un libro) → 'haséfer' (el libro). No existe un artículo indefinido separado, simplemente se omite." },
+  { title: "Frases con 'tsarij' (necesito)", body: "'Tsarij' cambia según quién habla: aní tsarij (yo, masc.), aní tsrijá (yo, fem.). Se usa siempre + infinitivo o sustantivo: 'tsarij lalejet' (necesito ir)." },
+  { title: "Construyendo preguntas", body: "Para convertir una afirmación en pregunta muchas veces alcanza con el tono de voz, igual que en español: 'Yesh ulpán' (hay ulpán) → 'Yesh ulpán?' (¿hay ulpán?)." },
+];
+
+const V3 = [
+  { he: "אתמול הלכתי", translit: "etmól haljáti", es: "ayer fui / caminé (pasado)", cat: "Pasado" },
+  { he: "מחר אלך", translit: "majár eléj", es: "mañana iré (futuro)", cat: "Futuro" },
+  { he: "הייתי", translit: "haíti", es: "yo estuve / fui (ser/estar pasado)", cat: "Pasado" },
+  { he: "אהיה", translit: "ehié", es: "yo seré / estaré", cat: "Futuro" },
+  { he: "עשיתי", translit: "asíti", es: "hice", cat: "Pasado" },
+  { he: "אעשה", translit: "eesé", es: "haré", cat: "Futuro" },
+  { he: "דיברתי", translit: "dibárti", es: "hablé", cat: "Pasado" },
+  { he: "אדבר", translit: "adabér", es: "hablaré", cat: "Futuro" },
+  { he: "לדעתי", translit: "ledaatí", es: "en mi opinión", cat: "Opiniones" },
+  { he: "אני חושב ש...", translit: "aní joshév she...", es: "creo que...", cat: "Opiniones" },
+  { he: "אני מסכים", translit: "aní maskím", es: "estoy de acuerdo", cat: "Opiniones" },
+  { he: "אני לא מסכים", translit: "aní lo maskím", es: "no estoy de acuerdo", cat: "Opiniones" },
+  { he: "מצד אחד... מצד שני", translit: "mitsad ejád... mitsád shení", es: "por un lado... por otro lado", cat: "Conectores" },
+  { he: "בכל זאת", translit: "bejol zot", es: "aun así / a pesar de eso", cat: "Conectores" },
+  { he: "למרות ש", translit: "lamrót she", es: "a pesar de que", cat: "Conectores" },
+  { he: "בנוסף", translit: "benosáf", es: "además", cat: "Conectores" },
+  { he: "ביורוקרטיה", translit: "biurokrátia", es: "burocracia", cat: "Trámites" },
+  { he: "רשות המיסים", translit: "rashut hamisím", es: "agencia de impuestos", cat: "Trámites" },
+  { he: "ביטוח לאומי", translit: "bitúaj leumí", es: "seguridad social", cat: "Trámites" },
+  { he: "תור", translit: "tor", es: "turno / cola", cat: "Trámites" },
+  { he: "לקבוע תור", translit: "likbóa tor", es: "sacar/reservar un turno", cat: "Trámites" },
+  { he: "אזרחות", translit: "ezrajút", es: "ciudadanía", cat: "Trámites" },
+  { he: "דרכון", translit: "darkón", es: "pasaporte", cat: "Trámites" },
+  { he: "ויזה", translit: "víza", es: "visa", cat: "Trámites" },
+  { he: "להתרגל", translit: "lehitragél", es: "acostumbrarse", cat: "Verbos" },
+  { he: "להצליח", translit: "lehatslíaj", es: "lograr / tener éxito", cat: "Verbos" },
+  { he: "להתמודד", translit: "lehitmodéd", es: "enfrentar / lidiar con", cat: "Verbos" },
+  { he: "להתפתח", translit: "lehitpatéaj", es: "desarrollarse", cat: "Verbos" },
+  { he: "להרגיש", translit: "lehargísh", es: "sentir", cat: "Verbos" },
+  { he: "להתגעגע", translit: "lehitgaguéa", es: "extrañar / añorar", cat: "Verbos" },
+  { he: "געגועים", translit: "gaaguím", es: "nostalgia / añoranza", cat: "Emociones" },
+  { he: "התרגשות", translit: "hitragshút", es: "emoción / entusiasmo", cat: "Emociones" },
+  { he: "דאגה", translit: "dagá", es: "preocupación", cat: "Emociones" },
+  { he: "ביטחון", translit: "bitajón", es: "seguridad / confianza", cat: "Emociones" },
+  { he: "אומץ", translit: "ómets", es: "valentía / coraje", cat: "Emociones" },
+  { he: "קהילה", translit: "kehilá", es: "comunidad", cat: "Sociedad" },
+  { he: "שכן / שכנה", translit: "shajén / shjená", es: "vecino / vecina", cat: "Sociedad" },
+  { he: "חבר / חברה", translit: "javér / javerá", es: "amigo / amiga", cat: "Sociedad" },
+  { he: "תרבות", translit: "tarbút", es: "cultura", cat: "Sociedad" },
+  { he: "מנטליות", translit: "mentáliut", es: "mentalidad", cat: "Sociedad" },
+  { he: "הזדמנות", translit: "hizdamnút", es: "oportunidad", cat: "Trabajo" },
+  { he: "ניסיון", translit: "nisayón", es: "experiencia", cat: "Trabajo" },
+  { he: "קורות חיים", translit: "korót jaím", es: "currículum (CV)", cat: "Trabajo" },
+  { he: "תפקיד", translit: "tafkíd", es: "puesto / rol", cat: "Trabajo" },
+  { he: "עצמאי", translit: "atsmaí", es: "independiente / freelance", cat: "Trabajo" },
+  { he: "להירשם", translit: "lehiraském", es: "inscribirse / registrarse", cat: "Verbos" },
+  { he: "להגיש", translit: "lehagísh", es: "presentar / entregar (un trámite)", cat: "Verbos" },
+  { he: "לאשר", translit: "leashér", es: "aprobar / confirmar", cat: "Verbos" },
+  { he: "לסרב", translit: "lesarév", es: "negarse / rechazar", cat: "Verbos" },
+  { he: "להסביר", translit: "lehasbír", es: "explicar", cat: "Verbos" },
+];
+
+const P3 = [
+  { he: "בהתחלה זה היה קשה, אבל עכשיו אני מתרגל", translit: "behatjalá ze haiá kashé, aval ajsháv aní mitragél", es: "al principio fue difícil, pero ahora me estoy acostumbrando" },
+  { he: "אני מתגעגע למשפחה שלי", translit: "aní mitgaguéa lemishpajá shelí", es: "extraño a mi familia" },
+  { he: "למה לא הגשת את הטופס?", translit: "lama lo higáshta et hatofés?", es: "¿por qué no presentaste el formulario?" },
+  { he: "מה דעתך על זה?", translit: "ma daatjá al ze?", es: "¿qué opinas de esto?" },
+  { he: "אני מתכוון להירשם לאולפן מתקדם", translit: "aní mitkavén lehiraském leulpán metukadém", es: "tengo intención de inscribirme en un ulpán avanzado" },
+  { he: "זה לוקח זמן, אבל בסוף מסתדרים", translit: "ze lokéaj zman, aval besof mistadrím", es: "lleva tiempo, pero al final se resuelve" },
+  { he: "תוכל להסביר לי איך זה עובד?", translit: "tujál lehasbír li eij ze oved?", es: "¿podrías explicarme cómo funciona esto?" },
+  { he: "אני גאה בעצמי שהגעתי לכאן", translit: "aní geé beatsmí shehigáti lekán", es: "estoy orgulloso de mí mismo por haber llegado hasta aquí" },
+];
+
+const G3 = [
+  { title: "El pasado: una sola forma por persona", body: "A diferencia del presente (que cambia por género), el pasado simple cambia según la persona gramatical (yo, tú, él...), igual que el español. 'Haláti' (yo fui), 'haláta' (tú fuiste, masc.), 'haljá' (él fue)." },
+  { title: "El futuro se construye con prefijos", body: "El futuro agrega un prefijo al inicio de la raíz del verbo: א (e-) para 'yo', ת (t-) para 'tú/ella', י (y-) para 'él'. Ej: 'eléj' (yo iré), 'teléj' (tú irás)." },
+  { title: "Conectores para argumentar", body: "Frases como 'mitsad ejad... mitsad shení' (por un lado... por otro) o 'lamrot she' (a pesar de que) te permiten construir opiniones más matizadas, típicas de una conversación de nivel intermedio." },
+  { title: "Verbos en infinitivo con ל (le-)", body: "El infinitivo de casi todos los verbos empieza con ל: 'lehargísh' (sentir), 'lehasbír' (explicar). Se usa después de verbos como 'tsarij' (necesito) o 'rotsé' (quiero)." },
+];
+
+const LEVELS = {
+  alef: { id: "alef", label: "Álef", subtitle: "Empiezo de cero", desc: "No conozco las letras todavía. Quiero arrancar por el alef-bet.", vocab: V1, phrases: P1, grammar: G1, hasAlphabet: true },
+  alefbet: { id: "alefbet", label: "Álef-Bet", subtitle: "Algo se, casi nada", desc: "Reconozco algunas letras y palabras sueltas, pero no puedo armar frases.", vocab: V2, phrases: P2, grammar: G2, hasAlphabet: false },
+  bet: { id: "bet", label: "Bet", subtitle: "Construyendo conversación", desc: "Entiendo frases simples y quiero sumar pasado, futuro y vocabulario de la vida diaria.", vocab: V3, phrases: P3, grammar: G3, hasAlphabet: false },
+};
+
+const BADGES = [
+  { id: "streak3", min: 3, label: "3 días seguidos", icon: "flame" },
+  { id: "streak7", min: 7, label: "Primera semana", icon: "stamp" },
+  { id: "streak14", min: 14, label: "2 semanas", icon: "stamp" },
+  { id: "streak30", min: 30, label: "Certificado de Olé", icon: "award" },
+  { id: "streak60", min: 60, label: "60 días — Casi vuelo directo", icon: "plane" },
+  { id: "streak100", min: 100, label: "100 días — Sabra honorario", icon: "trophy" },
+];
+
+/* ── HELPERS ── */
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function daysBetween(a, b) {
+  const da = new Date(a + "T00:00:00");
+  const db = new Date(b + "T00:00:00");
+  return Math.round((db - da) / 86400000);
+}
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function speak(text) {
+  try {
+    if (!window.speechSynthesis) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "he-IL";
+    u.rate = 0.85;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function buildLesson(level, day) {
+  const cfg = LEVELS[level];
+  const CHUNK = 8;
+  let letters = [];
+  let vocabDayIndex = day;
+  if (cfg.hasAlphabet) {
+    const ALPHA_DAYS = 8;
+    if (day <= ALPHA_DAYS) {
+      const perDay = day < ALPHA_DAYS ? 3 : ALPHABET.length - 3 * (ALPHA_DAYS - 1);
+      const start = (day - 1) * 3;
+      letters = ALPHABET.slice(start, start + perDay);
+    }
+    vocabDayIndex = Math.max(1, day - ALPHA_DAYS);
+  }
+  const distinctDays = Math.max(1, Math.ceil(cfg.vocab.length / CHUNK));
+  const cycle = Math.floor((vocabDayIndex - 1) / distinctDays);
+  const idxInCycle = (vocabDayIndex - 1) % distinctDays;
+  const start = idxInCycle * CHUNK;
+  const newWords = cfg.vocab.slice(start, start + CHUNK);
+  const reviewMode = cycle > 0;
+  let prevWords = [];
+  if (vocabDayIndex > 1) {
+    const pStart = ((vocabDayIndex - 2) % distinctDays) * CHUNK;
+    prevWords = cfg.vocab.slice(pStart, pStart + CHUNK).slice(0, 4);
+  }
+  const phrase = cfg.phrases[(day - 1) % cfg.phrases.length];
+  const grammar = cfg.grammar[(day - 1) % cfg.grammar.length];
+  const pool = [...newWords, ...prevWords];
+  const quizSource = shuffle(pool).slice(0, Math.min(8, pool.length));
+  const allLevelWords = cfg.vocab;
+  const quiz = quizSource.map((w) => {
+    const direction = Math.random() > 0.5 ? "he-es" : "es-he";
+    const distractorPool = allLevelWords.filter((x) => x.es !== w.es);
+    const distractors = shuffle(distractorPool).slice(0, 3);
+    const options = shuffle([w, ...distractors]);
+    return { word: w, direction, options };
+  });
+  return { letters, newWords, prevWords, phrase, grammar, quiz, reviewMode, cycle };
+}
+
+/* ── STORAGE (localStorage — works on Netlify, persists on the phone) ── */
+const STORAGE_KEY = "ulpan-progress-v1";
+const DEFAULT_PROGRESS = { level: null, day: 1, xp: 0, streak: 0, lastCompletedDate: null, completedDays: 0, badges: [] };
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return { ...DEFAULT_PROGRESS, ...JSON.parse(raw) };
+  } catch (e) {}
+  return { ...DEFAULT_PROGRESS };
+}
+function saveProgress(p) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); } catch (e) {}
+}
+
+/* ── UI PRIMITIVES ── */
+function StampSeal({ size = 64, label, sublabel, locked }) {
+  return (
+    <div className="relative flex flex-col items-center justify-center rounded-full border-2 shrink-0"
+      style={{ width: size, height: size, borderColor: locked ? "#9c8f74" : STAMP, borderStyle: "dashed",
+        color: locked ? "#9c8f74" : STAMP, opacity: locked ? 0.45 : 1, transform: "rotate(-6deg)" }}>
+      <span style={{ fontSize: size * 0.28, fontWeight: 800, lineHeight: 1 }}>{label}</span>
+      {sublabel && <span style={{ fontSize: size * 0.13 }}>{sublabel}</span>}
+    </div>
+  );
+}
+function TicketCard({ children, className = "", style = {} }) {
+  return (
+    <div className={`relative rounded-2xl border ${className}`}
+      style={{ background: "#FFFDF7", borderColor: SAND, borderWidth: 1, boxShadow: "0 2px 0 rgba(32,38,43,0.06)", ...style }}>
+      {children}
+    </div>
+  );
+}
+function ProgressDots({ total, current }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      {Array.from({ length: total }).map((_, i) => (
+        <div key={i} className="h-1.5 rounded-full transition-all" style={{ width: i === current ? 22 : 10, background: i <= current ? STAMP : SAND }} />
+      ))}
+    </div>
+  );
+}
+
+/* ── LEVEL SELECT ── */
+function LevelSelect({ onPick }) {
+  return (
+    <div className="min-h-screen flex flex-col" style={{ background: PAPER }}>
+      <div className="px-6 pt-10 pb-6" style={{ background: SEA }}>
+        <div className="flex items-center gap-2 mb-3" style={{ color: SAND }}>
+          <Icon name="plane" size={20} />
+          <span className="text-xs uppercase tracking-widest font-semibold">Ulpán de bolsillo</span>
+        </div>
+        <h1 className="text-2xl font-bold" style={{ color: PAPER, fontFamily: "Georgia, serif" }}>¿Desde dónde arrancamos tu hebreo?</h1>
+        <p className="text-sm mt-2" style={{ color: SAND }}>Elegí tu punto de partida. Vas a poder cambiar de nivel cuando quieras.</p>
+      </div>
+      <div className="flex-1 px-5 py-6 space-y-4">
+        {Object.values(LEVELS).map((lvl) => (
+          <button key={lvl.id} onClick={() => onPick(lvl.id)} className="w-full text-left">
+            <TicketCard className="p-4 active:scale-[0.99] transition-transform">
+              <div className="flex items-start gap-4">
+                <StampSeal size={56} label={lvl.label} />
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-base" style={{ color: INK }}>{lvl.subtitle}</h3>
+                    {lvl.id === "alefbet" && <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: "#EFE3C7", color: STAMP }}>recomendado</span>}
+                  </div>
+                  <p className="text-sm mt-1" style={{ color: "#5b5547" }}>{lvl.desc}</p>
+                </div>
+                <Icon name="chevronRight" size={20} color={STAMP} />
+              </div>
+            </TicketCard>
+          </button>
+        ))}
+        <p className="text-xs text-center pt-2" style={{ color: "#8a8270" }}>Si "algo sabés pero casi nada", Álef-Bet suele ser el mejor punto de partida.</p>
+      </div>
+    </div>
+  );
+}
+
+/* ── HOME ── */
+function Home({ progress, onStart, onChangeLevel }) {
+  const cfg = LEVELS[progress.level];
+  const doneToday = progress.lastCompletedDate === todayStr();
+  const nextBadge = BADGES.find((b) => b.min > progress.streak);
+  return (
+    <div className="min-h-screen flex flex-col" style={{ background: PAPER }}>
+      <div className="px-6 pt-8 pb-7" style={{ background: SEA }}>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2" style={{ color: SAND }}>
+            <Icon name="book" size={18} />
+            <span className="text-xs uppercase tracking-widest font-semibold">{cfg.label} · {cfg.subtitle}</span>
+          </div>
+          <button onClick={onChangeLevel} className="text-xs underline" style={{ color: SAND }}>cambiar nivel</button>
+        </div>
+        <div className="flex items-center gap-6 mt-5">
+          <div className="flex items-center gap-2">
+            <Icon name="flame" size={26} color={progress.streak > 0 ? "#F0A04B" : SAND} />
+            <div><div className="text-xl font-bold" style={{ color: PAPER }}>{progress.streak}</div><div className="text-[10px] uppercase tracking-wide" style={{ color: SAND }}>racha</div></div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Icon name="star" size={26} color="#E8C468" />
+            <div><div className="text-xl font-bold" style={{ color: PAPER }}>{progress.xp}</div><div className="text-[10px] uppercase tracking-wide" style={{ color: SAND }}>XP</div></div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Icon name="stamp" size={26} color={SAND} />
+            <div><div className="text-xl font-bold" style={{ color: PAPER }}>{progress.completedDays}</div><div className="text-[10px] uppercase tracking-wide" style={{ color: SAND }}>días</div></div>
+          </div>
+        </div>
+      </div>
+      <div className="flex-1 px-5 py-6">
+        <TicketCard className="p-5 mb-5">
+          <div className="flex items-center gap-2 mb-2" style={{ color: STAMP }}>
+            <Icon name="clock" size={16} />
+            <span className="text-xs font-semibold uppercase tracking-wide">Lección de hoy · ~60 min</span>
+          </div>
+          <h2 className="text-lg font-bold mb-1" style={{ color: INK, fontFamily: "Georgia, serif" }}>Día {progress.completedDays + 1} de tu ulpán</h2>
+          <p className="text-sm mb-4" style={{ color: "#5b5547" }}>Vocabulario nuevo, una frase de viaje, un tip de gramática y un repaso con preguntas.</p>
+          {doneToday ? (
+            <div className="flex items-center justify-center gap-2 py-3 rounded-xl font-semibold" style={{ background: "#EAF0E7", color: OLIVE }}>
+              <Icon name="check" size={18} /> Ya completaste hoy — volvé mañana
+            </div>
+          ) : (
+            <button onClick={onStart} className="w-full py-3 rounded-xl font-bold text-base active:scale-[0.98] transition-transform" style={{ background: STAMP, color: PAPER }}>
+              Empezar lección de hoy
+            </button>
+          )}
+        </TicketCard>
+        {nextBadge && (
+          <TicketCard className="p-4 mb-5 flex items-center gap-3">
+            <StampSeal size={44} label={`${nextBadge.min}`} locked />
+            <div className="flex-1">
+              <div className="text-sm font-semibold" style={{ color: INK }}>Próxima estampa: {nextBadge.label}</div>
+              <div className="text-xs" style={{ color: "#8a8270" }}>Te faltan {nextBadge.min - progress.streak} días de racha</div>
+            </div>
+          </TicketCard>
+        )}
+        {progress.badges.length > 0 && (
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: "#8a8270" }}>Tu pasaporte de estampas</div>
+            <div className="flex gap-3 overflow-x-auto pb-2">
+              {progress.badges.map((bid) => {
+                const b = BADGES.find((x) => x.id === bid);
+                if (!b) return null;
+                return (
+                  <div key={bid} className="flex flex-col items-center gap-1 shrink-0">
+                    <StampSeal size={52} label={`${b.min}`} />
+                    <span className="text-[10px] text-center w-16" style={{ color: "#5b5547" }}>{b.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ── LESSON ── */
+function StepShell({ title, iconName, step, total, children, onNext, onBack, nextLabel = "Continuar", nextDisabled }) {
+  return (
+    <div className="min-h-screen flex flex-col" style={{ background: PAPER }}>
+      <div className="px-5 pt-6 pb-4 flex items-center gap-3" style={{ background: SEA }}>
+        <button onClick={onBack} className="p-1"><Icon name="chevronLeft" size={22} color={PAPER} /></button>
+        <div className="flex-1"><ProgressDots total={total} current={step} /></div>
+      </div>
+      <div className="px-5 pt-5 flex items-center gap-2">
+        {iconName && <Icon name={iconName} size={18} color={STAMP} />}
+        <h2 className="font-bold text-base" style={{ color: INK }}>{title}</h2>
+      </div>
+      <div className="flex-1 px-5 py-4 overflow-y-auto">{children}</div>
+      <div className="px-5 py-4">
+        <button onClick={onNext} disabled={nextDisabled} className="w-full py-3 rounded-xl font-bold active:scale-[0.98] transition-transform disabled:opacity-40" style={{ background: STAMP, color: PAPER }}>
+          {nextLabel}
+        </button>
+      </div>
+    </div>
+  );
+}
+function WordCard({ w, onSpeak }) {
+  return (
+    <TicketCard className="p-4 mb-3 flex items-center justify-between gap-3">
+      <div>
+        <div className="text-2xl font-bold" dir="rtl" style={{ color: INK }}>{w.he}</div>
+        <div className="text-sm italic" style={{ color: STAMP }}>{w.translit}</div>
+        <div className="text-sm" style={{ color: "#5b5547" }}>{w.es}</div>
+      </div>
+      <button onClick={() => onSpeak(w.he)} className="p-2 rounded-full" style={{ background: "#EFE3C7" }}>
+        <Icon name="volume" size={18} color={STAMP} />
+      </button>
+    </TicketCard>
+  );
+}
+
+function Lesson({ level, dayNumber, onFinish, onExit }) {
+  const [lesson] = useState(() => buildLesson(level, dayNumber));
+  const hasLetters = lesson.letters.length > 0;
+  const steps = ["intro", ...(hasLetters ? ["letters"] : []), "vocab", "phrase", "grammar", ...(lesson.prevWords.length > 0 ? ["review"] : []), "quiz", "summary"];
+  const [stepIdx, setStepIdx] = useState(0);
+  const [quizPos, setQuizPos] = useState(0);
+  const [selected, setSelected] = useState(null);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [quizDone, setQuizDone] = useState(false);
+
+  const step = steps[stepIdx];
+  const goNext = () => setStepIdx((i) => Math.min(i + 1, steps.length - 1));
+  const goBack = () => { if (stepIdx === 0) onExit(); else setStepIdx((i) => i - 1); };
+  const answerQuiz = (opt) => {
+    if (selected) return;
+    setSelected(opt);
+    if (opt.he === lesson.quiz[quizPos].word.he) setCorrectCount((c) => c + 1);
+  };
+  const nextQuizQ = () => {
+    if (quizPos + 1 < lesson.quiz.length) { setQuizPos((p) => p + 1); setSelected(null); }
+    else setQuizDone(true);
+  };
+
+  if (step === "intro") {
+    return (
+      <StepShell title="Hoy en tu ulpán" iconName="sparkles" step={0} total={steps.length} onBack={goBack} onNext={goNext}>
+        <TicketCard className="p-5">
+          <p className="text-sm mb-3" style={{ color: "#5b5547" }}>
+            {hasLetters ? "Vamos a sumar letras nuevas del alef-bet y practicarlas con palabras reales."
+              : lesson.reviewMode ? "Hoy repasamos vocabulario que ya viste, con menos ayudas — así se fija en la memoria."
+              : "Hoy sumamos vocabulario nuevo, una frase útil para tu día a día en Israel, y un tip de gramática."}
+          </p>
+          <ul className="text-sm space-y-1.5" style={{ color: INK }}>
+            {hasLetters && <li>• {lesson.letters.length} letras nuevas</li>}
+            <li>• {lesson.newWords.length} palabras nuevas</li>
+            <li>• 1 frase de viaje/aliyá</li>
+            <li>• 1 tip de gramática</li>
+            <li>• Quiz final de {lesson.quiz.length} preguntas</li>
+          </ul>
+        </TicketCard>
+      </StepShell>
+    );
+  }
+  if (step === "letters") {
+    return (
+      <StepShell title="Letras nuevas" iconName="book" step={1} total={steps.length} onBack={goBack} onNext={goNext}>
+        {lesson.letters.map((l, i) => (
+          <TicketCard key={i} className="p-4 mb-3 flex items-center gap-4">
+            <div className="text-4xl font-bold" dir="rtl" style={{ color: INK, minWidth: 56, textAlign: "center" }}>{l.he}</div>
+            <div className="flex-1">
+              <div className="font-semibold text-sm" style={{ color: STAMP }}>{l.name}</div>
+              <div className="text-xs mb-1" style={{ color: "#8a8270" }}>sonido: {l.sound}</div>
+              <div className="text-sm" dir="rtl" style={{ color: INK }}>{l.word} <span dir="ltr" className="not-italic">— {l.wt} ({l.wm})</span></div>
+            </div>
+            <button onClick={() => speak(l.word)} className="p-2 rounded-full self-start" style={{ background: "#EFE3C7" }}>
+              <Icon name="volume" size={16} color={STAMP} />
+            </button>
+          </TicketCard>
+        ))}
+      </StepShell>
+    );
+  }
+  if (step === "vocab") {
+    return (
+      <StepShell title={lesson.reviewMode ? "Repaso de vocabulario" : "Vocabulario nuevo"} iconName="book" step={steps.indexOf("vocab")} total={steps.length} onBack={goBack} onNext={goNext}>
+        {lesson.newWords.map((w, i) => <WordCard key={i} w={w} onSpeak={speak} />)}
+      </StepShell>
+    );
+  }
+  if (step === "phrase") {
+    const p = lesson.phrase;
+    return (
+      <StepShell title="Frase del día" iconName="map" step={steps.indexOf("phrase")} total={steps.length} onBack={goBack} onNext={goNext}>
+        <TicketCard className="p-5">
+          <div className="text-2xl font-bold mb-2" dir="rtl" style={{ color: INK }}>{p.he}</div>
+          <div className="text-sm italic mb-1" style={{ color: STAMP }}>{p.translit}</div>
+          <div className="text-sm mb-4" style={{ color: "#5b5547" }}>{p.es}</div>
+          <button onClick={() => speak(p.he)} className="flex items-center gap-2 text-sm font-semibold" style={{ color: STAMP }}>
+            <Icon name="volume" size={16} /> Escuchar pronunciación
+          </button>
+        </TicketCard>
+      </StepShell>
+    );
+  }
+  if (step === "grammar") {
+    const g = lesson.grammar;
+    return (
+      <StepShell title="Tip de gramática" iconName="grad" step={steps.indexOf("grammar")} total={steps.length} onBack={goBack} onNext={goNext}>
+        <TicketCard className="p-5">
+          <h3 className="font-bold mb-2" style={{ color: STAMP }}>{g.title}</h3>
+          <p className="text-sm" style={{ color: INK }}>{g.body}</p>
+        </TicketCard>
+      </StepShell>
+    );
+  }
+  if (step === "review") {
+    return (
+      <StepShell title="Recordá lo de ayer" iconName="rotate" step={steps.indexOf("review")} total={steps.length} onBack={goBack} onNext={goNext}>
+        {lesson.prevWords.map((w, i) => <WordCard key={i} w={w} onSpeak={speak} />)}
+      </StepShell>
+    );
+  }
+  if (step === "quiz") {
+    if (quizDone) {
+      return (
+        <StepShell title="Resultado del quiz" iconName="star" step={steps.indexOf("quiz")} total={steps.length} onBack={goBack} onNext={goNext} nextLabel="Ver resumen del día">
+          <TicketCard className="p-6 text-center">
+            <div className="text-4xl font-bold mb-2" style={{ color: STAMP }}>{correctCount}/{lesson.quiz.length}</div>
+            <p className="text-sm" style={{ color: "#5b5547" }}>
+              {correctCount === lesson.quiz.length ? "¡Perfecto! Te lo sabés todo."
+                : correctCount >= lesson.quiz.length * 0.6 ? "Muy bien — repasá las que fallaste mañana."
+                : "Vale la pena repasar este día de nuevo más tarde."}
+            </p>
+          </TicketCard>
+        </StepShell>
+      );
+    }
+    const q = lesson.quiz[quizPos];
+    const prompt = q.direction === "he-es" ? q.word.he : q.word.es;
+    const showTranslit = q.direction === "he-es" && !lesson.reviewMode;
+    return (
+      <StepShell title={`Pregunta ${quizPos + 1} de ${lesson.quiz.length}`} iconName="star" step={steps.indexOf("quiz")} total={steps.length} onBack={goBack} onNext={nextQuizQ}
+        nextLabel={quizPos + 1 < lesson.quiz.length ? "Siguiente pregunta" : "Ver resultado"} nextDisabled={!selected}>
+        <TicketCard className="p-5 mb-4 text-center">
+          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#8a8270" }}>{q.direction === "he-es" ? "¿Qué significa?" : "¿Cómo se dice en hebreo?"}</div>
+          <div className={q.direction === "he-es" ? "text-3xl font-bold" : "text-xl font-semibold"} dir={q.direction === "he-es" ? "rtl" : "ltr"} style={{ color: INK }}>{prompt}</div>
+          {showTranslit && <div className="text-sm italic mt-1" style={{ color: STAMP }}>{q.word.translit}</div>}
+        </TicketCard>
+        <div className="space-y-2.5">
+          {q.options.map((opt, i) => {
+            const label = q.direction === "he-es" ? opt.es : opt.he;
+            const isCorrect = opt.he === q.word.he;
+            const isSelected = selected && selected.he === opt.he;
+            let bg = "#FFFDF7", border = SAND, color = INK;
+            if (selected) {
+              if (isCorrect) { bg = "#EAF0E7"; border = OLIVE; color = OLIVE; }
+              else if (isSelected) { bg = "#F6E3DC"; border = STAMP; color = STAMP; }
+            }
+            return (
+              <button key={i} onClick={() => answerQuiz(opt)} className="w-full text-left p-3.5 rounded-xl border flex items-center justify-between" style={{ background: bg, borderColor: border, color }} dir={q.direction === "he-es" ? "ltr" : "rtl"}>
+                <span className={q.direction === "es-he" ? "text-lg font-semibold" : "text-sm font-medium"}>{label}</span>
+                {selected && isCorrect && <Icon name="check" size={18} />}
+                {selected && isSelected && !isCorrect && <Icon name="x" size={18} />}
+              </button>
+            );
+          })}
+        </div>
+      </StepShell>
+    );
+  }
+  if (step === "summary") {
+    const xpGain = 10 + correctCount * 2;
+    return (
+      <StepShell title="¡Día completado!" iconName="stamp" step={steps.length - 1} total={steps.length} onBack={goBack}
+        onNext={() => onFinish({ correctCount, total: lesson.quiz.length, xpGain })} nextLabel="Sellar pasaporte y volver">
+        <div className="flex flex-col items-center py-4">
+          <StampSeal size={96} label="✓" sublabel={`día ${dayNumber}`} />
+          <div className="mt-5 text-center">
+            <div className="text-2xl font-bold" style={{ color: STAMP }}>+{xpGain} XP</div>
+            <p className="text-sm mt-2" style={{ color: "#5b5547" }}>Acertaste {correctCount} de {lesson.quiz.length} preguntas. Volvé mañana para no perder tu racha.</p>
+          </div>
+        </div>
+      </StepShell>
+    );
+  }
+  return null;
+}
+
+/* ── ROOT APP ── */
+function App() {
+  const [progress, setProgress] = useState(loadProgress);
+  const [inLesson, setInLesson] = useState(false);
+
+  const pickLevel = (levelId) => {
+    const next = { ...progress, level: levelId, day: 1, completedDays: 0, badges: [], streak: 0, xp: progress.xp || 0, lastCompletedDate: null };
+    setProgress(next); saveProgress(next);
+  };
+  const finishLesson = ({ xpGain }) => {
+    const today = todayStr();
+    let streak = progress.streak;
+    if (progress.lastCompletedDate) {
+      const gap = daysBetween(progress.lastCompletedDate, today);
+      if (gap === 1) streak += 1;
+      else if (gap === 0) {}
+      else streak = 1;
+    } else streak = 1;
+    const newCompletedDays = progress.completedDays + 1;
+    const newBadges = [...progress.badges];
+    BADGES.forEach((b) => { if (streak >= b.min && !newBadges.includes(b.id)) newBadges.push(b.id); });
+    const next = { ...progress, day: progress.day + 1, xp: progress.xp + xpGain, streak, completedDays: newCompletedDays, lastCompletedDate: today, badges: newBadges };
+    setProgress(next); saveProgress(next); setInLesson(false);
+  };
+
+  if (!progress.level) return <LevelSelect onPick={pickLevel} />;
+  if (inLesson) return <Lesson level={progress.level} dayNumber={progress.completedDays + 1} onFinish={finishLesson} onExit={() => setInLesson(false)} />;
+  return <Home progress={progress} onStart={() => setInLesson(true)} onChangeLevel={() => setProgress({ ...progress, level: null })} />;
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>
